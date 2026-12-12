@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Symbian S60 Player · Sky Force Reloaded</title>
+<style>
+:root{--bg:#0c0e12;--body1:#2b2f36;--body2:#16181c;--ac:#ff8a1f;--tx:#e8ecf2;--dim:#8a93a2;--line:#3a404b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;overflow:hidden}
+#app{height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+#top{display:flex;gap:8px;align-items:center;width:100%;max-width:560px;justify-content:space-between}
+#top b{font-size:13px;letter-spacing:.04em;color:var(--dim);font-weight:600}
+.btn{background:#1d2128;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+.btn:active{background:#2a2f38}.btn.ac{background:var(--ac);border-color:var(--ac);color:#1a0d00;font-weight:700}
+.sm{padding:6px 9px;font-size:13px}
+#phone{position:relative;background:linear-gradient(160deg,var(--body1),var(--body2));border-radius:34px;padding:16px 16px 14px;box-shadow:0 14px 40px #000a,inset 0 1px 0 #ffffff1c,inset 0 -2px 0 #0008;display:flex;flex-direction:column;align-items:center;gap:10px}
+#phone:before{content:"";width:64px;height:6px;border-radius:4px;background:#0a0b0d;box-shadow:inset 0 1px 2px #000}
+#bezel{background:#05070a;border-radius:10px;padding:6px;box-shadow:inset 0 0 0 2px #000,0 0 0 2px #3a3f48}
+#scrw{position:relative;line-height:0}
+#scr{display:block;background:#000;touch-action:none;image-rendering:auto}
+#scr.px{image-rendering:pixelated}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;background:#000d;color:var(--tx);padding:14px;font-size:14px;line-height:1.5;flex-direction:column;gap:10px}
+#ov.hide{display:none}
+#pad{display:none;width:100%;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:2px 4px}
+#pad.on{display:grid}
+.soft{height:42px;border-radius:21px;background:linear-gradient(#3a3f49,#23272e);border:1px solid #444b57;color:#cfd5df;font-size:12px;box-shadow:0 2px 0 #0009}
+.soft:active,.dp:active,.dp.dn{filter:brightness(1.6)}
+#dpw{position:relative;width:132px;height:132px;border-radius:50%;background:radial-gradient(#2b3038,#16191e);border:1px solid #444b57;box-shadow:0 2px 0 #0009}
+.dp{position:absolute;width:44px;height:44px;background:transparent;border:0;color:#aab2c0;font-size:18px;border-radius:12px}
+.dp[data-a=up]{left:44px;top:6px}.dp[data-a=down]{left:44px;bottom:6px}.dp[data-a=left]{left:6px;top:44px}.dp[data-a=right]{right:6px;top:44px}
+.dp[data-a=center]{left:40px;top:40px;width:52px;height:52px;border-radius:50%;background:radial-gradient(#4a515d,#2a2f37);border:1px solid #56606e}
+#stat{font:12px ui-monospace,Menlo,monospace;color:var(--dim);min-width:110px;text-align:right}
+dialog{background:#14171c;color:var(--tx);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:min(94vw,520px);width:100%;max-height:90dvh;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 10px;font-size:16px}
+.row{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:6px;align-items:center;margin:6px 0}
+.row .lb{color:var(--dim)}
+.slot{background:#0d0f13;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 4px;font-size:12px;text-align:center;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.cap{border-color:var(--ac);color:var(--ac)}
+.hint{color:var(--dim);font-size:12px;margin:8px 0}
+label.ck{display:flex;gap:8px;align-items:center;margin:8px 0}
+input[type=range]{width:100%}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;color:var(--dim)}
+#drop.over{border-color:var(--ac);color:var(--ac)}
+small.err{color:#ff7b6b}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <b>SYMBIAN S60 PLAYER</b>
+    <div style="display:flex;gap:6px;align-items:center">
+      <span id="stat"></span>
+      <button class="btn sm" id="bMute" title="Âm thanh">🔊</button>
+      <button class="btn sm" id="bSet">⚙ Cài đặt</button>
+    </div>
+  </div>
+  <div id="phone">
+    <div id="bezel"><div id="scrw"><canvas id="scr" width="240" height="320"></canvas><div id="ov"></div></div></div>
+    <div id="pad">
+      <button class="soft" id="sl" data-a="menu">Menu</button>
+      <div id="dpw">
+        <button class="dp" data-a="up">▲</button><button class="dp" data-a="left">◀</button><button class="dp" data-a="center">●</button><button class="dp" data-a="right">▶</button><button class="dp" data-a="down">▼</button>
+      </div>
+      <button class="soft" id="sr" data-a="menu">Thoát</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dSet">
+  <h3>Cài đặt</h3>
+  <div class="hint">Bấm vào ô rồi nhấn phím (hoặc nút tay cầm) muốn gán. Màn hình cảm ứng: kéo ngón tay trên màn hình để điều khiển tàu và chạm để chọn menu.</div>
+  <div id="keyRows"></div>
+  <label class="ck"><input type="checkbox" id="ckPad"> Hiện nút ảo (D-pad và phím mềm)</label>
+  <label class="ck"><input type="checkbox" id="ckSmooth"> Làm mịn hình (bỏ chọn để giữ pixel sắc nét)</label>
+  <div class="hint">Âm lượng</div><input type="range" id="vol" min="0" max="100">
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+    <button class="btn" id="bReset">Phím mặc định</button>
+    <button class="btn" id="bApk">Đổi file APK</button>
+    <button class="btn ac" id="bClose" style="margin-left:auto">Xong</button>
+  </div>
+</dialog>
+
+<script type="text/plain" id="workerSrc">/* ARMv6 (chế độ ARM) interpreter - đủ để chạy thư viện Sky Force Reloaded */
+(function (G) {
+'use strict';
+const STUB_BASE = 0x1000, STUB_MAX = 1024, RET_ADDR = 0x800;
+
+class ARM {
+  constructor(memBits = 27) {
+    this.size = 1 << memBits; this.mask = this.size - 1;
+    this.mem = new Uint8Array(this.size);
+    this.m32 = new Int32Array(this.mem.buffer);
+    this.r = new Int32Array(16);
+    this.N = 0; this.Z = 0; this.C = 0; this.V = 0;
+    this.stubs = []; this.stubNames = [];
+    this.icount = 0; this.halted = false;
+  }
+  addStub(name, fn) { const i = this.stubs.length; if (i >= STUB_MAX) throw new Error('too many stubs'); this.stubs.push(fn); this.stubNames.push(name); return STUB_BASE + 4 * i; }
+  rd8(a) { return this.mem[a & this.mask]; }
+  rd16(a) { a &= this.mask; return this.mem[a] | (this.mem[a + 1] << 8); }
+  rd32(a) { a &= this.mask; if (!(a & 3)) return this.m32[a >> 2]; return this.mem[a] | (this.mem[a + 1] << 8) | (this.mem[a + 2] << 16) | (this.mem[a + 3] << 24); }
+  wr8(a, v) { this.mem[a & this.mask] = v; }
+  wr16(a, v) { a &= this.mask; this.mem[a] = v; this.mem[a + 1] = v >> 8; }
+  wr32(a, v) { a &= this.mask; if (!(a & 3)) { this.m32[a >> 2] = v; return; } this.mem[a] = v; this.mem[a + 1] = v >> 8; this.mem[a + 2] = v >> 16; this.mem[a + 3] = v >> 24; }
+
+  /* Gọi hàm ARM từ JS, trả về r0 (r1 lưu ở this.r1). Cho phép gọi lồng nhau. */
+  call(addr, args = [], sp = null) {
+    const r = this.r, saved = Int32Array.from(r), sf = [this.N, this.Z, this.C, this.V];
+    if (sp === null) sp = r[13];
+    sp &= ~7;
+    const extra = args.length > 4 ? args.length - 4 : 0;
+    sp -= extra * 4; sp &= ~7;
+    for (let i = 0; i < extra; i++) this.wr32(sp + 4 * i, args[4 + i]);
+    for (let i = 0; i < 4; i++) r[i] = i < args.length ? args[i] | 0 : 0;
+    r[13] = sp; r[14] = RET_ADDR; r[15] = addr;
+    this.run();
+    const ret = r[0]; this.r1 = r[1];
+    r.set(saved); [this.N, this.Z, this.C, this.V] = sf;
+    return ret;
+  }
+
+  run() {
+    const r = this.r, mem = this.mem, m32 = this.m32, mask = this.mask, self = this;
+    let N = this.N, Z = this.Z, C = this.C, V = this.V;
+    let ic = 0;
+    const sync = () => { self.N = N; self.Z = Z; self.C = C; self.V = V; };
+    const fail = (msg, pc, i) => { sync(); throw new Error(msg + ' @0x' + (pc >>> 0).toString(16) + ' instr=0x' + (i >>> 0).toString(16)); };
+    for (;;) {
+      let pc = r[15];
+      if (pc === RET_ADDR) break;
+      if (pc >= STUB_BASE && pc < STUB_BASE + 4 * STUB_MAX) {
+        sync();
+        const fn = this.stubs[(pc - STUB_BASE) >> 2];
+        const ret = fn(this);
+        N = this.N; Z = this.Z; C = this.C; V = this.V;
+        if (ret !== undefined) r[0] = ret | 0;
+        r[15] = r[14] & ~1;
+        if (r[14] & 1) { sync(); throw new Error('thumb return from stub ' + this.stubNames[(pc - STUB_BASE) >> 2]); }
+        continue;
+      }
+      if (pc & 3) fail('misaligned/thumb pc', pc, 0);
+      const i = m32[(pc & mask) >> 2];
+      r[15] = pc + 4;
+      ic++;
+      const cond = i >>> 28;
+      if (cond !== 14) {
+        let ok;
+        switch (cond) {
+          case 0: ok = Z; break; case 1: ok = !Z; break; case 2: ok = C; break; case 3: ok = !C; break;
+          case 4: ok = N; break; case 5: ok = !N; break; case 6: ok = V; break; case 7: ok = !V; break;
+          case 8: ok = C && !Z; break; case 9: ok = !C || Z; break;
+          case 10: ok = N === V; break; case 11: ok = N !== V; break;
+          case 12: ok = !Z && N === V; break; case 13: ok = Z || N !== V; break;
+          default: ok = true;
+        }
+        if (!ok) continue;
+        if (cond === 15) {
+          if ((i & 0xFD70F000) === 0xF550F000 || (i & 0xFF70F000) === 0xF550F000 || (i & 0x0D70F000) === 0x0550F000) continue; // PLD
+          fail('unsupported unconditional instr', pc, i);
+        }
+      }
+      switch ((i >>> 25) & 7) {
+        case 0: case 1: {
+          const I = (i >>> 25) & 1;
+          if (!I && (i & 0x90) === 0x90) {
+            // multiplies, swp, halfword/signed/dual transfers
+            if ((i & 0x60) === 0) {
+              if ((i & 0x0FC00000) === 0) { // MUL / MLA
+                const rd = (i >> 16) & 15, rn = (i >> 12) & 15, rs = (i >> 8) & 15, rm = i & 15;
+                let v = Math.imul(r[rm], r[rs]);
+                if (i & 0x200000) v = (v + r[rn]) | 0;
+                r[rd] = v;
+                if (i & 0x100000) { N = v < 0 ? 1 : 0; Z = v === 0 ? 1 : 0; }
+              } else if ((i & 0x0F800000) === 0x00800000) { // UMULL/UMLAL/SMULL/SMLAL
+                const rdhi = (i >> 16) & 15, rdlo = (i >> 12) & 15, rs = (i >> 8) & 15, rm = i & 15;
+                const a = r[rm], b = r[rs];
+                let res;
+                if (i & 0x400000) res = BigInt(a) * BigInt(b); else res = BigInt(a >>> 0) * BigInt(b >>> 0);
+                if (i & 0x200000) res += (BigInt(r[rdhi] >>> 0) << 32n) | BigInt(r[rdlo] >>> 0);
+                res = BigInt.asUintN(64, res);
+                r[rdlo] = Number(res & 0xFFFFFFFFn) | 0; r[rdhi] = Number(res >> 32n) | 0;
+                if (i & 0x100000) { N = r[rdhi] < 0 ? 1 : 0; Z = (r[rdhi] | r[rdlo]) === 0 ? 1 : 0; }
+              } else if ((i & 0x0FB00000) === 0x01000000) { // SWP / SWPB
+                const rn = (i >> 16) & 15, rd = (i >> 12) & 15, rm = i & 15; const a = r[rn];
+                if (i & 0x400000) { const t = self.rd8(a); self.wr8(a, r[rm]); r[rd] = t; } else { const t = self.rd32(a); self.wr32(a, r[rm]); r[rd] = t; }
+              } else fail('unsupported mul-space instr', pc, i);
+            } else {
+              // LDRH/STRH/LDRSB/LDRSH/LDRD/STRD
+              const P = (i >> 24) & 1, U = (i >> 23) & 1, Bi = (i >> 22) & 1, W = (i >> 21) & 1, L = (i >> 20) & 1;
+              const rn = (i >> 16) & 15, rd = (i >> 12) & 15, sh = (i >> 5) & 3;
+              const base = rn === 15 ? r[15] + 4 : r[rn];
+              const off = Bi ? (((i >> 4) & 0xF0) | (i & 15)) : r[i & 15];
+              const nb = U ? (base + off) | 0 : (base - off) | 0;
+              const addr = P ? nb : base;
+              if (L) {
+                let v;
+                if (sh === 1) v = self.rd16(addr); else if (sh === 2) v = (self.rd8(addr) << 24) >> 24; else v = (self.rd16(addr) << 16) >> 16;
+                if (P ? W : true) { if (!(P && !W)) r[rn] = nb; }
+                if (rd === 15) r[15] = v & ~3; else r[rd] = v;
+              } else if (sh === 1) {
+                self.wr16(addr, r[rd]);
+                if (!P || W) r[rn] = nb;
+              } else if (sh === 2) { // LDRD
+                r[rd] = self.rd32(addr); r[rd + 1] = self.rd32(addr + 4);
+                if (!P || W) r[rn] = nb;
+              } else { // STRD
+                self.wr32(addr, r[rd]); self.wr32(addr + 4, r[rd + 1]);
+                if (!P || W) r[rn] = nb;
+              }
+            }
+            break;
+          }
+          if (!I && (i & 0x01900000) === 0x01000000) {
+            // miscellaneous (TST/TEQ/CMP/CMN opcodes with S=0)
+            if ((i & 0x0FFFFFF0) === 0x012FFF10) { const t = r[i & 15]; if (t & 1) fail('BX to thumb', pc, i); r[15] = t & ~3; break; }
+            if ((i & 0x0FFFFFF0) === 0x012FFF30) { const t = r[i & 15]; r[14] = r[15]; if (t & 1) fail('BLX to thumb', pc, i); r[15] = t & ~3; break; }
+            if ((i & 0x0FFF0FF0) === 0x016F0F10) { const v = r[i & 15]; r[(i >> 12) & 15] = Math.clz32(v); break; }
+            if ((i & 0x0F900090) === 0x01000080) { // SMLAxy, SMLAWy, SMLALxy, SMULxy
+              const op = (i >> 21) & 3, rd = (i >> 16) & 15, rn = (i >> 12) & 15, rs = (i >> 8) & 15, rm = i & 15;
+              const x = (i >> 5) & 1, y = (i >> 6) & 1;
+              const half = (v, hi) => hi ? (v >> 16) : ((v << 16) >> 16);
+              if (op === 0) r[rd] = (Math.imul(half(r[rm], x), half(r[rs], y)) + r[rn]) | 0;
+              else if (op === 3) r[rd] = Math.imul(half(r[rm], x), half(r[rs], y));
+              else if (op === 1) { const p = Number((BigInt(r[rm]) * BigInt(half(r[rs], y))) >> 16n) | 0; r[rd] = (x ? p : (p + r[rn])) | 0; }
+              else { const lo = (i >> 12) & 15, hi = (i >> 16) & 15; let p = BigInt(half(r[rm], x) * half(r[rs], y)) + ((BigInt(r[hi] >>> 0) << 32n) | BigInt(r[lo] >>> 0)); p = BigInt.asUintN(64, p); r[lo] = Number(p & 0xFFFFFFFFn) | 0; r[hi] = Number(p >> 32n) | 0; }
+              break;
+            }
+            fail('unsupported misc instr', pc, i);
+          }
+          // data processing
+          const op = (i >> 21) & 15, S = (i >> 20) & 1, rn = (i >> 16) & 15, rd = (i >> 12) & 15;
+          let b, sc = C;
+          if (I) {
+            const rot = ((i >> 8) & 15) << 1; b = i & 255;
+            if (rot) { b = (b >>> rot) | (b << (32 - rot)); sc = b >>> 31; }
+          } else {
+            const rm = i & 15; let v = rm === 15 ? r[15] + 4 : r[rm]; const type = (i >> 5) & 3; let amt;
+            if (i & 16) { amt = r[(i >> 8) & 15] & 255; if (rm === 15) v += 4; if (amt === 0) { b = v; } else amt = -amt; }
+            else { amt = (i >> 7) & 31; if (amt === 0 && type !== 0) amt = type === 3 ? 100 : 32; if (amt === 0) b = v; else amt = -amt; }
+            if (amt !== 0) { // amt negative marks "needs shift" with amount -amt (100 => RRX)
+              const n = -amt;
+              switch (type) {
+                case 0: if (n < 32) { sc = (v >>> (32 - n)) & 1; b = v << n; } else if (n === 32) { sc = v & 1; b = 0; } else { sc = 0; b = 0; } break;
+                case 1: if (n < 32) { sc = (v >>> (n - 1)) & 1; b = v >>> n; } else if (n === 32) { sc = v >>> 31; b = 0; } else { sc = 0; b = 0; } break;
+                case 2: if (n < 32) { sc = (v >> (n - 1)) & 1; b = v >> n; } else { sc = v >>> 31; b = v >> 31; } break;
+                default:
+                  if (n === 100) { sc = v & 1; b = (v >>> 1) | (C << 31); }
+                  else { const k = n & 31; if (k === 0) { sc = v >>> 31; b = v; } else { sc = (v >>> (k - 1)) & 1; b = (v >>> k) | (v << (32 - k)); } }
+              }
+            }
+          }
+          const a = rn === 15 ? r[15] + 4 : r[rn];
+          let res, nc = C, nv = V;
+          switch (op) {
+            case 0: res = a & b; nc = sc; break;
+            case 1: res = a ^ b; nc = sc; break;
+            case 2: res = (a - b) | 0; nc = (a >>> 0) >= (b >>> 0) ? 1 : 0; nv = ((a ^ b) & (a ^ res)) < 0 ? 1 : 0; break;
+            case 3: res = (b - a) | 0; nc = (b >>> 0) >= (a >>> 0) ? 1 : 0; nv = ((b ^ a) & (b ^ res)) < 0 ? 1 : 0; break;
+            case 4: res = (a + b) | 0; nc = ((a >>> 0) + (b >>> 0)) > 0xFFFFFFFF ? 1 : 0; nv = ((a ^ res) & (b ^ res)) < 0 ? 1 : 0; break;
+            case 5: { const t = (a >>> 0) + (b >>> 0) + C; res = t | 0; nc = t > 0xFFFFFFFF ? 1 : 0; nv = ((a ^ res) & (b ^ res)) < 0 ? 1 : 0; break; }
+            case 6: { const t = (a >>> 0) - (b >>> 0) - (1 - C); res = t | 0; nc = t >= 0 ? 1 : 0; nv = ((a ^ b) & (a ^ res)) < 0 ? 1 : 0; break; }
+            case 7: { const t = (b >>> 0) - (a >>> 0) - (1 - C); res = t | 0; nc = t >= 0 ? 1 : 0; nv = ((b ^ a) & (b ^ res)) < 0 ? 1 : 0; break; }
+            case 8: res = a & b; nc = sc; break;
+            case 9: res = a ^ b; nc = sc; break;
+            case 10: res = (a - b) | 0; nc = (a >>> 0) >= (b >>> 0) ? 1 : 0; nv = ((a ^ b) & (a ^ res)) < 0 ? 1 : 0; break;
+            case 11: res = (a + b) | 0; nc = ((a >>> 0) + (b >>> 0)) > 0xFFFFFFFF ? 1 : 0; nv = ((a ^ res) & (b ^ res)) < 0 ? 1 : 0; break;
+            case 12: res = a | b; nc = sc; break;
+            case 13: res = b; nc = sc; break;
+            case 14: res = a & ~b; nc = sc; break;
+            default: res = ~b; nc = sc;
+          }
+          if (S) { N = res < 0 ? 1 : 0; Z = res === 0 ? 1 : 0; C = nc; V = nv; }
+          if (op < 8 || op > 11) {
+            if (rd === 15) { if (S) fail('movs pc (exception return) unsupported', pc, i); r[15] = res & ~3; }
+            else r[rd] = res;
+          }
+          break;
+        }
+        case 2: case 3: {
+          // single data transfer (+ media instructions)
+          if ((i >>> 25 & 7) === 3 && (i & 0x10)) {
+            // media: UXT/SXT family, REV
+            const rd = (i >> 12) & 15, rn = (i >> 16) & 15, rm = i & 15, rot = ((i >> 10) & 3) * 8;
+            let v = r[rm]; if (rot) v = (v >>> rot) | (v << (32 - rot));
+            const sel = (i >> 20) & 0xFF; // 0x6A..0x6F
+            const base = rn === 15 ? 0 : r[rn];
+            switch (sel) {
+              case 0x6A: r[rd] = (rn === 15 ? 0 : base) + ((v << 24) >> 24); break;       // SXTAB / SXTB
+              case 0x6B: if ((i & 0x0FFF03F0) === 0x06BF0F30 - 0x0) { r[rd] = ((v & 0xFF) << 24 | (v >>> 8 & 0xFF) << 16 | (v >>> 16 & 0xFF) << 8 | v >>> 24 & 0xFF) | 0; } else r[rd] = base + ((v << 16) >> 16); break; // SXTAH/SXTH or REV
+              case 0x6E: r[rd] = base + (v & 0xFF); break;                                // UXTAB / UXTB
+              case 0x6F: r[rd] = base + (v & 0xFFFF); break;                              // UXTAH / UXTH
+              default: fail('unsupported media instr', pc, i);
+            }
+            r[rd] |= 0;
+            break;
+          }
+          const I = (i >> 25) & 1, P = (i >> 24) & 1, U = (i >> 23) & 1, B = (i >> 22) & 1, W = (i >> 21) & 1, L = (i >> 20) & 1;
+          const rn = (i >> 16) & 15, rd = (i >> 12) & 15;
+          let off;
+          if (!I) off = i & 0xFFF;
+          else {
+            const rm = i & 15; let v = rm === 15 ? r[15] + 4 : r[rm]; const type = (i >> 5) & 3; let amt = (i >> 7) & 31;
+            switch (type) {
+              case 0: off = v << amt; break;
+              case 1: off = amt === 0 ? 0 : v >>> amt; break;
+              case 2: off = amt === 0 ? (v >> 31) : v >> amt; break;
+              default: off = amt === 0 ? ((v >>> 1) | (C << 31)) : ((v >>> amt) | (v << (32 - amt)));
+            }
+          }
+          const base = rn === 15 ? r[15] + 4 : r[rn];
+          const nb = U ? (base + off) | 0 : (base - off) | 0;
+          const addr = P ? nb : base;
+          if (L) {
+            let v;
+            if (B) v = mem[addr & mask]; else v = self.rd32(addr);
+            if (!P || W) r[rn] = nb;
+            if (rd === 15) { if (v & 1) fail('ldr pc to thumb', pc, i); r[15] = v & ~3; } else r[rd] = v;
+          } else {
+            const v = rd === 15 ? r[15] + 8 : r[rd];
+            if (B) mem[addr & mask] = v; else self.wr32(addr, v);
+            if (!P || W) r[rn] = nb;
+          }
+          break;
+        }
+        case 4: {
+          // LDM / STM
+          const P = (i >> 24) & 1, U = (i >> 23) & 1, S = (i >> 22) & 1, W = (i >> 21) & 1, L = (i >> 20) & 1;
+          const rn = (i >> 16) & 15; let list = i & 0xFFFF;
+          let n = 0; for (let t = list; t; t &= t - 1) n++;
+          const base = r[rn];
+          let addr = U ? (P ? base + 4 : base) : (P ? base - 4 * n : base - 4 * n + 4);
+          const nb = U ? base + 4 * n : base - 4 * n;
+          if (S && !(L && (list & 0x8000))) fail('LDM/STM user-mode regs unsupported', pc, i);
+          if (L) {
+            if (W) r[rn] = nb;
+            for (let k = 0; k < 16; k++) if (list & (1 << k)) {
+              const v = self.rd32(addr); addr += 4;
+              if (k === 15) { if (v & 1) fail('ldm pc to thumb', pc, i); r[15] = v & ~3; } else r[k] = v;
+            }
+            if (W && (list & (1 << rn))) { /* writeback overridden by load per spec when rn in list: loaded value wins */ }
+          } else {
+            for (let k = 0; k < 16; k++) if (list & (1 << k)) { self.wr32(addr, k === 15 ? r[15] + 8 : r[k]); addr += 4; }
+            if (W) r[rn] = nb;
+          }
+          break;
+        }
+        case 5: {
+          // B / BL
+          const off = (i << 8) >> 6; // sign-extended *4
+          if (i & 0x1000000) r[14] = r[15];
+          r[15] = (r[15] + 4 + off) | 0;
+          break;
+        }
+        case 7: {
+          if ((i & 0x0F000000) === 0x0F000000) { r[0] = 0; break; } // SVC: bỏ qua
+          fail('coprocessor/NEON/VFP instr', pc, i);
+        }
+        default: fail('unsupported instr class', pc, i);
+      }
+    }
+    sync(); this.icount += ic;
+  }
+}
+G.ARM = ARM; G.ARM_CONST = { STUB_BASE, RET_ADDR };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* Runtime: nạp ELF, libc/JNI giả, và API điều khiển game */
+(function (G) {
+'use strict';
+const { ARM_CONST } = G; const ARM = G.ARM;
+const JNI_NAMES = (() => {
+  const n = []; const set = (i, s) => { n[i] = s; };
+  const names = {4:'GetVersion',5:'DefineClass',6:'FindClass',13:'Throw',14:'ThrowNew',15:'ExceptionOccurred',16:'ExceptionDescribe',17:'ExceptionClear',18:'FatalError',19:'PushLocalFrame',20:'PopLocalFrame',21:'NewGlobalRef',22:'DeleteGlobalRef',23:'DeleteLocalRef',24:'IsSameObject',25:'NewLocalRef',26:'EnsureLocalCapacity',31:'GetObjectClass',33:'GetMethodID',94:'GetFieldID',113:'GetStaticMethodID',144:'GetStaticFieldID',163:'NewString',164:'GetStringLength',165:'GetStringChars',166:'ReleaseStringChars',167:'NewStringUTF',168:'GetStringUTFLength',169:'GetStringUTFChars',170:'ReleaseStringUTFChars',171:'GetArrayLength',183:'GetBooleanArrayElements',184:'GetByteArrayElements',185:'GetCharArrayElements',186:'GetShortArrayElements',187:'GetIntArrayElements',191:'ReleaseBooleanArrayElements',192:'ReleaseByteArrayElements',193:'ReleaseCharArrayElements',194:'ReleaseShortArrayElements',195:'ReleaseIntArrayElements',199:'GetBooleanArrayRegion',200:'GetByteArrayRegion',201:'GetCharArrayRegion',202:'GetShortArrayRegion',203:'GetIntArrayRegion',207:'SetBooleanArrayRegion',208:'SetByteArrayRegion',209:'SetCharArrayRegion',210:'SetShortArrayRegion',211:'SetIntArrayRegion',217:'MonitorEnter',218:'MonitorExit',222:'GetPrimitiveArrayCritical',223:'ReleasePrimitiveArrayCritical',228:'ExceptionCheck',229:'NewDirectByteBuffer',230:'GetDirectBufferAddress',231:'GetDirectBufferCapacity'};
+  for (const k in names) set(+k, names[k]);
+  return n;
+})();
+
+class SkyForceVM {
+  constructor(opts) {
+    this.opts = opts; this.log = opts.log || (() => {});
+    this.cpu = new ARM(opts.memBits || 27);
+    const cpu = this.cpu;
+    this.heapBase = 0x01000000; this.heapTop = this.heapBase; this.heapEnd = 0x06800000;
+    this.stackTop = 0x07F00000; cpu.r[13] = this.stackTop;
+    this.freeLists = new Map(); this.sizes = new Map();
+    this.fs = opts.files || {}; // path -> Uint8Array (lưu trữ ảo)
+    this.openFiles = new Map(); this.nextFile = 0x2000;
+    this.handles = [null]; this.exports = {}; this.stubByName = {}; this.dataSyms = {};
+    this.errnoAddr = this.alloc(8);
+    this.guardAddr = this.alloc(8); cpu.wr32(this.guardAddr, 0x4a2f1c9d);
+    this.dv = new DataView(new ArrayBuffer(8));
+    this.buildLibc(); this.buildJNI();
+  }
+  /* ---- bộ nhớ ---- */
+  alloc(n) {
+    n = (n + 15) & ~15; if (n < 16) n = 16;
+    const fl = this.freeLists.get(n);
+    let a;
+    if (fl && fl.length) a = fl.pop();
+    else { a = this.heapTop; this.heapTop += n + 16; if (this.heapTop > this.heapEnd) throw new Error('out of memory'); }
+    this.sizes.set(a, n); return a;
+  }
+  free(a) { if (!a) return; const n = this.sizes.get(a); if (n === undefined) return; let fl = this.freeLists.get(n); if (!fl) this.freeLists.set(n, fl = []); fl.push(a); }
+  cstr(a) { const m = this.cpu.mem; let e = a; while (m[e]) e++; return new TextDecoder().decode(m.subarray(a, e)); }
+  putStr(s) { const b = new TextEncoder().encode(s); const a = this.alloc(b.length + 1); this.cpu.mem.set(b, a); this.cpu.mem[a + b.length] = 0; return a; }
+  newHandle(o) { this.handles.push(o); return 0x100 + (this.handles.length - 1) * 4; }
+  obj(h) { return this.handles[(h - 0x100) >> 2]; }
+  /* ---- libc ---- */
+  buildLibc() {
+    const cpu = this.cpu, r = cpu.r, mem = cpu.mem, self = this;
+    const L = {};
+    L.memcpy = L.memmove = (c) => { const d = r[0] >>> 0, s = r[1] >>> 0, n = r[2] >>> 0; if (n) mem.copyWithin(d & c.mask, s & c.mask, (s & c.mask) + n); return d | 0; };
+    L.memset = (c) => { const d = r[0] >>> 0, n = r[2] >>> 0; mem.fill(r[1] & 255, d, d + n); return d | 0; };
+    L.memcmp = (c) => { const a = r[0] >>> 0, b = r[1] >>> 0, n = r[2] >>> 0; for (let i = 0; i < n; i++) { const d = mem[a + i] - mem[b + i]; if (d) return d; } return 0; };
+    L.strlen = () => { let a = r[0] >>> 0, n = 0; while (mem[a + n]) n++; return n; };
+    L.strcpy = () => { const d = r[0] >>> 0; let s = r[1] >>> 0, o = d; while ((mem[o++] = mem[s++])); return d | 0; };
+    L.strcat = () => { const d = r[0] >>> 0; let o = d; while (mem[o]) o++; let s = r[1] >>> 0; while ((mem[o++] = mem[s++])); return d | 0; };
+    L.strcmp = () => { let a = r[0] >>> 0, b = r[1] >>> 0; for (;;) { const x = mem[a++], y = mem[b++]; if (x !== y) return x - y; if (!x) return 0; } };
+    L.strstr = () => { const h = self.cstr(r[0] >>> 0), n = self.cstr(r[1] >>> 0); const i = h.indexOf(n); return i < 0 ? 0 : (r[0] + new TextEncoder().encode(h.slice(0, i)).length) | 0; };
+    L.malloc = () => self.alloc(r[0] >>> 0) | 0;
+    L.free = () => { self.free(r[0] >>> 0); };
+    L._Znwj = L._Znaj = L.malloc; L._ZdlPv = L._ZdaPv = L.free;
+    L.abort = () => { throw new Error('abort()'); };
+    L.exit = () => { throw new Error('exit(' + r[0] + ')'); };
+    L.raise = () => { throw new Error('raise(' + r[0] + ')'); };
+    L.__stack_chk_fail = () => { throw new Error('stack smashing detected'); };
+    L.__cxa_pure_virtual = () => { throw new Error('pure virtual call'); };
+    L.__cxa_atexit = L.__cxa_finalize = () => 0;
+    L.__cxa_begin_cleanup = L.__cxa_call_unexpected = L.__cxa_type_match = () => { throw new Error('C++ exception machinery used'); };
+    L.__gnu_Unwind_Find_exidx = () => { if (r[1]) cpu.wr32(r[1], 0); return 0; };
+    L.__errno = () => self.errnoAddr | 0;
+    L.pow = () => { const dv = self.dv; dv.setInt32(0, r[0], true); dv.setInt32(4, r[1], true); const x = dv.getFloat64(0, true); dv.setInt32(0, r[2], true); dv.setInt32(4, r[3], true); const y = dv.getFloat64(0, true); dv.setFloat64(0, Math.pow(x, y), true); r[1] = dv.getInt32(4, true); return dv.getInt32(0, true); };
+    L.qsort = () => {
+      const base = r[0] >>> 0, n = r[1] >>> 0, sz = r[2] >>> 0, cmp = r[3] >>> 0;
+      const items = []; for (let i = 0; i < n; i++) items.push(mem.slice(base + i * sz, base + (i + 1) * sz));
+      const A = self.alloc(sz), B = self.alloc(sz);
+      items.sort((x, y) => { mem.set(x, A); mem.set(y, B); return cpu.call(cmp, [A, B]); });
+      for (let i = 0; i < n; i++) mem.set(items[i], base + i * sz);
+      self.free(A); self.free(B);
+    };
+    // ---- tập tin ảo ----
+    const readFile = (p) => {
+      if (p === '/proc/cpuinfo') return new TextEncoder().encode('Processor\t: ARMv7 Processor rev 0 (v7l)\nBogoMIPS\t: 38.40\nFeatures\t: swp half thumb fastmult vfp edsp\nCPU implementer\t: 0x41\nCPU architecture: 7\n\nHardware\t: Generic\n');
+      return self.fs[p];
+    };
+    const pathOf = (a) => self.cstr(a >>> 0);
+    const mkFile = (path, mode) => {
+      let data = readFile(path); let write = /[wa+]/.test(mode);
+      if (!data && !write) return 0;
+      const f = { path, data: (mode[0] === 'w' || !data) ? new Uint8Array(0) : data, pos: 0, write, dirty: false, size: 0 };
+      f.size = f.data.length; if (mode[0] === 'a') f.pos = f.size;
+      const id = self.nextFile; self.nextFile += 16; self.openFiles.set(id, f); return id;
+    };
+    const wrFile = (f, bytes) => {
+      const need = f.pos + bytes.length;
+      if (need > f.data.length) { const nd = new Uint8Array(Math.max(need, f.data.length * 2)); nd.set(f.data.subarray(0, f.size)); f.data = nd; }
+      f.data.set(bytes, f.pos); f.pos += bytes.length; if (f.pos > f.size) f.size = f.pos; f.dirty = true;
+    };
+    const flush = (f) => { if (f.dirty && f.write) { self.fs[f.path] = f.data.slice(0, f.size); f.dirty = false; if (self.opts.onSave) self.opts.onSave(f.path, self.fs[f.path]); } };
+    L.fopen = () => mkFile(pathOf(r[0]), self.cstr(r[1] >>> 0)) | 0;
+    L.fclose = () => { const f = self.openFiles.get(r[0]); if (f) { flush(f); self.openFiles.delete(r[0]); } return 0; };
+    L.fread = () => { const f = self.openFiles.get(r[3]); if (!f) return 0; const sz = r[1] >>> 0, n = r[2] >>> 0; const can = Math.min(n, sz ? Math.floor((f.size - f.pos) / sz) : 0); const bytes = can * sz; mem.set(f.data.subarray(f.pos, f.pos + bytes), r[0] >>> 0); f.pos += bytes; return can; };
+    L.fwrite = () => { const f = self.openFiles.get(r[3]); if (!f) return 0; const sz = r[1] >>> 0, n = r[2] >>> 0; wrFile(f, mem.slice(r[0] >>> 0, (r[0] >>> 0) + sz * n)); return n; };
+    const seek = (f, off, wh) => { f.pos = wh === 0 ? off : wh === 1 ? f.pos + off : f.size + off; if (f.pos < 0) f.pos = 0; return 0; };
+    L.fseek = () => { const f = self.openFiles.get(r[0]); return f ? seek(f, r[1], r[2]) : -1; };
+    L.fgetpos = () => { const f = self.openFiles.get(r[0]); if (!f) return -1; cpu.wr32(r[1], f.pos); return 0; };
+    L.open = () => { const id = mkFile(pathOf(r[0]), (r[1] & 3) ? 'w' : 'r'); if (!id) return -1; const fd = 3 + ((id - 0x2000) >> 4); self.openFiles.set('fd' + fd, self.openFiles.get(id)); return fd; };
+    L.read = () => { const f = self.openFiles.get('fd' + r[0]); if (!f) return -1; const n = Math.min(r[2] >>> 0, f.size - f.pos); mem.set(f.data.subarray(f.pos, f.pos + n), r[1] >>> 0); f.pos += n; return n; };
+    L.lseek = () => { const f = self.openFiles.get('fd' + r[0]); if (!f) return -1; seek(f, r[1], r[2]); return f.pos; };
+    L.close = () => { const f = self.openFiles.get('fd' + r[0]); if (f) { flush(f); self.openFiles.delete('fd' + r[0]); } return 0; };
+    this.libc = L;
+  }
+  /* ---- JNI ---- */
+  buildJNI() {
+    const cpu = this.cpu, r = cpu.r, mem = cpu.mem, self = this;
+    const J = {};
+    J.GetVersion = () => 0x10006;
+    J.FindClass = () => self.newHandle({ cls: self.cstr(r[1] >>> 0) });
+    J.NewGlobalRef = J.NewLocalRef = () => r[1];
+    J.DeleteGlobalRef = J.DeleteLocalRef = J.MonitorEnter = J.MonitorExit = J.ExceptionClear = J.ExceptionDescribe = () => 0;
+    J.ExceptionCheck = J.ExceptionOccurred = () => 0;
+    J.EnsureLocalCapacity = () => 0; J.PushLocalFrame = () => 0; J.PopLocalFrame = () => r[1];
+    J.IsSameObject = () => (r[1] === r[2] ? 1 : 0);
+    J.GetDirectBufferAddress = () => { const o = self.obj(r[1]); return o ? o.addr | 0 : 0; };
+    J.GetDirectBufferCapacity = () => { const o = self.obj(r[1]); return o ? o.length : 0; };
+    J.GetStringUTFChars = () => { const o = self.obj(r[1]); if (r[2]) cpu.wr8(r[2], 1); return self.putStr(o.str) | 0; };
+    J.ReleaseStringUTFChars = () => { self.free(r[2] >>> 0); };
+    J.GetStringUTFLength = () => new TextEncoder().encode(self.obj(r[1]).str).length;
+    J.GetStringLength = () => self.obj(r[1]).str.length;
+    J.GetStringChars = () => { const str = self.obj(r[1]).str; const a = self.alloc(str.length * 2 + 4); for (let i = 0; i < str.length; i++) cpu.wr16(a + 2 * i, str.charCodeAt(i)); cpu.wr16(a + 2 * str.length, 0); if (r[2]) cpu.wr8(r[2], 1); return a | 0; };
+    J.ReleaseStringChars = () => { self.free(r[2] >>> 0); };
+    J.GetArrayLength = () => self.obj(r[1]).length;
+    for (const t of ['Boolean', 'Byte', 'Char', 'Short', 'Int']) {
+      J['Get' + t + 'ArrayElements'] = () => { if (r[2]) cpu.wr8(r[2], 0); return self.obj(r[1]).addr | 0; };
+      J['Release' + t + 'ArrayElements'] = () => 0;
+    }
+    const esz = { Boolean: 1, Byte: 1, Char: 2, Short: 2, Int: 4 };
+    for (const t in esz) {
+      J['Get' + t + 'ArrayRegion'] = () => { const o = self.obj(r[1]); const s = esz[t]; const src = o.addr + r[2] * s, n = r[3] * s, d = r[4] >>> 0; mem.copyWithin(d, src, src + n); return 0; };
+      J['Set' + t + 'ArrayRegion'] = () => { const o = self.obj(r[1]); const s = esz[t]; const dst = o.addr + r[2] * s, n = r[3] * s, sr = r[4] >>> 0; mem.copyWithin(dst, sr, sr + n); return 0; };
+    }
+    J.GetPrimitiveArrayCritical = () => { if (r[2]) cpu.wr8(r[2], 0); return self.obj(r[1]).addr | 0; };
+    J.ReleasePrimitiveArrayCritical = () => 0;
+    this.jniNames = JNI_NAMES;
+    const env = this.alloc(8), table = this.alloc(4 * 240);
+    cpu.wr32(env, table);
+    for (let i = 0; i < 240; i++) {
+      const name = JNI_NAMES[i] || ('idx' + i);
+      const fn = J[name];
+      const addr = cpu.addStub('JNI.' + name, fn ? () => fn() : () => { throw new Error('JNI function chưa hỗ trợ: ' + name + ' (' + i + ')'); });
+      cpu.wr32(table + 4 * i, addr);
+    }
+    this.env = env;
+  }
+  /* ---- ELF ---- */
+  loadLib(bytes, base = 0x00400000) {
+    const cpu = this.cpu, mem = cpu.mem, dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (dv.getUint32(0, false) !== 0x7f454c46) throw new Error('Không phải ELF');
+    const phoff = dv.getUint32(28, true), phnum = dv.getUint16(44, true), phent = dv.getUint16(42, true);
+    let dyn = null, maxv = 0;
+    for (let i = 0; i < phnum; i++) {
+      const o = phoff + i * phent, t = dv.getUint32(o, true);
+      const off = dv.getUint32(o + 4, true), va = dv.getUint32(o + 8, true), fsz = dv.getUint32(o + 16, true), msz = dv.getUint32(o + 20, true);
+      if (t === 1) { mem.set(bytes.subarray(off, off + fsz), base + va); maxv = Math.max(maxv, va + msz); }
+      if (t === 2) dyn = { off, va, sz: fsz };
+    }
+    this.libBase = base; this.libEnd = base + maxv; if (this.libEnd > this.heapBase) throw new Error('lib quá lớn');
+    const tags = {}; const dm = cpu.m32;
+    for (let o = base + dyn.va; ; o += 8) { const tag = cpu.rd32(o), val = cpu.rd32(o + 4); if (tag === 0) break; if (tag === 1) { (tags.NEEDED = tags.NEEDED || []).push(val); } else tags[tag] = val; }
+    const HASH = tags[4], STR = base + tags[5], SYM = base + tags[6];
+    const nsym = cpu.rd32(base + HASH + 4);
+    const sname = (i) => { const no = cpu.rd32(SYM + i * 16); return this.cstr(STR + no); };
+    const symAddr = [];
+    for (let i = 0; i < nsym; i++) {
+      if (!i) continue;
+      const name = sname(i), val = cpu.rd32(SYM + i * 16 + 4), shndx = mem[SYM + i * 16 + 14] | (mem[SYM + i * 16 + 15] << 8);
+      if (shndx !== 0) { symAddr[i] = base + val; this.exports[name] = base + val; }
+      else if (name === '__stack_chk_guard') symAddr[i] = this.guardAddr;
+      else {
+        let a = this.stubByName[name];
+        if (!a) { const fn = this.libc[name]; a = cpu.addStub(name, fn ? () => fn(cpu) : () => { throw new Error('Hàm chưa hỗ trợ: ' + name); }); this.stubByName[name] = a; if (!fn) this.log('cảnh báo: import chưa hỗ trợ ' + name); }
+        symAddr[i] = a;
+      }
+    }
+    const doRel = (off, sz) => {
+      for (let o = base + off; o < base + off + sz; o += 8) {
+        const where = base + cpu.rd32(o) , info = cpu.rd32(o + 4), type = info & 255, sym = info >>> 8;
+        const A = cpu.rd32(where);
+        switch (type) {
+          case 0: break;
+          case 2: cpu.wr32(where, (symAddr[sym] + A) | 0); break;
+          case 21: case 22: cpu.wr32(where, symAddr[sym] | 0); break;
+          case 23: cpu.wr32(where, (A + base) | 0); break;
+          default: throw new Error('reloc type ' + type);
+        }
+      }
+    };
+    if (tags[17]) doRel(tags[17], tags[18]);
+    if (tags[23]) doRel(tags[23], tags[2]);
+    // constructors
+    if (tags[25]) { const n = tags[27] / 4; for (let i = 0; i < n; i++) { const f = cpu.rd32(base + tags[25] + 4 * i); if (f && f !== -1) cpu.call(f, []); } }
+    this.log('lib nạp xong: ' + Object.keys(this.exports).filter(k => k.startsWith('Java_')).length + ' hàm JNI');
+  }
+  /* ---- API game ---- */
+  jfn(name) { const a = this.exports['Java_pl_idreams_skyforcereloaded_' + name]; if (!a) throw new Error('thiếu ' + name); return a; }
+  callJ(name, ...args) { return this.cpu.call(this.jfn(name), [this.env, this.clsH, ...args]); }
+  init(libBytes, pakBytes, o = {}) {
+    const cpu = this.cpu;
+    this.cpu.r[13] = this.stackTop;
+    this.loadLib(libBytes);
+    this.clsH = this.newHandle({ cls: 'MySurfaceView' });
+    this.hw = o.hw || 240; this.hh = o.hh || 320; this.bw = o.bw || 240; this.bh = o.bh || 320;
+    // save path
+    const pathH = this.newHandle({ str: '/data/data/pl.idreams.skyforcereloaded' });
+    this.callJ('MySurfaceView_nativeInitPathForSave', pathH);
+    // sound
+    this.audioRate = o.audioRate || 22050; this.audioSize = o.audioSize || 4096;
+    this.audioArr = { addr: this.alloc(this.audioSize * 2), length: this.audioSize };
+    this.audioH = this.newHandle(this.audioArr);
+    this.callJ('MySurfaceView_nativeSoundInit', this.audioSize, this.audioRate);
+    // data.pak (direct ByteBuffer)
+    const pakAddr = this.alloc(pakBytes.length + 16); cpu.mem.set(pakBytes, pakAddr);
+    this.pakH = this.newHandle({ addr: pakAddr, length: pakBytes.length });
+    // screen buffer
+    this.screenAddr = this.alloc(this.bw * this.bh * 2);
+    this.screenH = this.newHandle({ addr: this.screenAddr, length: this.bw * this.bh });
+    this.callJ('MySurfaceView_nativeInit', this.pakH, pakBytes.length, this.hw, this.hh, this.bw, this.bh);
+    this.initialised = true;
+  }
+  frame() { return this.callJ('MySurfaceView_nativeProcess', this.screenH); }
+  touch(code, x, y) {
+    const dv = this.dv; dv.setFloat32(0, x, true); dv.setFloat32(4, y, true);
+    this.cpu.call(this.exports['Java_pl_idreams_skyforcereloaded_game_nativeTouch'], [this.env, this.clsH, code, dv.getInt32(0, true), dv.getInt32(4, true)]);
+  }
+  audio() { this.callJ('MySurfaceView_nativeSoundUpdate', this.audioH, this.audioSize); return new Int16Array(this.cpu.mem.buffer, this.audioArr.addr, this.audioSize); }
+  accel(x, y, z) { this.callJ('MySurfaceView_nativeSetAccelerometer', x, y, z); }
+  pause(p) { this.callJ('MySurfaceView_nativePause', p); }
+  save() { this.callJ('MySurfaceView_nativeSave'); }
+  menuMode() { return this.callJ('MySurfaceView_nativeMenuMode'); }
+  vibra() { return this.callJ('MySurfaceView_nativeCheckVibraDuration'); }
+  screen565() { return new Uint16Array(this.cpu.mem.buffer, this.screenAddr, this.bw * this.bh); }
+}
+G.SkyForceVM = SkyForceVM;
+})(typeof globalThis !== 'undefined' ? globalThis : window);
+
+/* ---- Worker: chạy VM + gửi khung hình / âm thanh ---- */
+let vm = null, running = false, hidden = false, next = 0, audNext = 0, frames = 0, lastStat = 0;
+const FRAME_MS = 32, AUD_MS = 4096 / 22050 * 1000;
+const post = (m, tr) => self.postMessage(m, tr || []);
+function sendFrame() {
+  const s = vm.screen565(), out = new Uint32Array(s.length);
+  for (let i = 0; i < s.length; i++) { const p = s[i]; let r = (p >> 11) & 31, g = (p >> 5) & 63, b = p & 31; r = (r << 3) | (r >> 2); g = (g << 2) | (g >> 4); b = (b << 3) | (b >> 2); out[i] = 0xFF000000 | (b << 16) | (g << 8) | r; }
+  post({ t: 'frame', buf: out.buffer }, [out.buffer]);
+}
+function sendAudio() {
+  const a = vm.audio(), f = new Float32Array(a.length);
+  for (let i = 0; i < a.length; i++) f[i] = a[i] / 32768;
+  post({ t: 'audio', buf: f.buffer }, [f.buffer]);
+}
+function tick() {
+  if (!running) return;
+  const now = performance.now();
+  try {
+    let n = 0;
+    while (now >= next && n < 2) { vm.accel(0, 0, 0); vm.frame(); next += FRAME_MS; n++; frames++; const v = vm.vibra(); if (v > 0) post({ t: 'vibra', ms: v }); }
+    if (n) sendFrame();
+    if (now - next > 250) next = now;
+    let k = 0;
+    while (now + 120 >= audNext && k < 3) { sendAudio(); audNext += AUD_MS; k++; }
+    if (now - audNext > 400) audNext = now;
+    if (now - lastStat > 1000) { post({ t: 'stat', fps: frames * 1000 / (now - lastStat) }); frames = 0; lastStat = now; }
+  } catch (e) { running = false; post({ t: 'error', msg: String(e && e.message || e) }); return; }
+  setTimeout(tick, Math.max(0, Math.min(next, audNext - 120) - performance.now()));
+}
+self.onmessage = (ev) => {
+  const m = ev.data;
+  try {
+    switch (m.t) {
+      case 'init':
+        vm = new SkyForceVM({ files: m.files || {}, log: (s) => post({ t: 'log', msg: s }), onSave: (p, b) => post({ t: 'save', path: p, bytes: b.slice().buffer }) });
+        post({ t: 'status', msg: 'Đang khởi tạo game (có thể mất vài giây)…' });
+        vm.init(new Uint8Array(m.lib), new Uint8Array(m.pak), { hw: 240, hh: 320, bw: 240, bh: 320, audioRate: 22050, audioSize: 4096 });
+        post({ t: 'ready' });
+        running = true; next = audNext = lastStat = performance.now(); tick();
+        break;
+      case 'touch': if (vm && vm.initialised) vm.touch(m.code, m.x, m.y); break;
+      case 'pause':
+        if (!vm || !vm.initialised) break;
+        if (m.on && running) { running = false; vm.pause(1); vm.save(); }
+        else if (!m.on && !running) { vm.pause(0); running = true; next = audNext = performance.now(); tick(); }
+        break;
+      case 'save': if (vm && vm.initialised) vm.save(); break;
+    }
+  } catch (e) { running = false; post({ t: 'error', msg: String(e && e.message || e) }); }
+};
+</script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const scr = $('scr'), ctx = scr.getContext('2d'), ov = $('ov');
+const ACT = [
+  { id: 'up', name: 'Lên', code: 7, keys: ['ArrowUp', 'KeyW'], pad: [12] },
+  { id: 'down', name: 'Xuống', code: 6, keys: ['ArrowDown', 'KeyS'], pad: [13] },
+  { id: 'left', name: 'Trái', code: 8, keys: ['ArrowLeft', 'KeyA'], pad: [14] },
+  { id: 'right', name: 'Phải', code: 9, keys: ['ArrowRight', 'KeyD'], pad: [15] },
+  { id: 'center', name: 'Nút giữa (OK)', code: 5, keys: ['Space', 'Enter'], pad: [0] },
+  { id: 'menu', name: 'Menu / Tạm dừng', code: 3, keys: ['Escape', 'KeyP'], pad: [9] },
+];
+const DEF = JSON.stringify(ACT.map(a => ({ id: a.id, keys: a.keys, pad: a.pad })));
+let cfg = { map: JSON.parse(DEF), pad: null, smooth: true, vol: 80, muted: false };
+try { const s = JSON.parse(localStorage.getItem('s60cfg') || 'null'); if (s) { cfg = Object.assign(cfg, s); } } catch (e) {}
+const saveCfg = () => { try { localStorage.setItem('s60cfg', JSON.stringify(cfg)); } catch (e) {} };
+const actOf = (id) => ACT.find(a => a.id === id);
+const mapOf = (id) => cfg.map.find(m => m.id === id) || { keys: [], pad: [] };
+
+/* ---------- IndexedDB ---------- */
+const idb = (() => {
+  let db = null;
+  const open = () => db ? Promise.resolve(db) : new Promise((res, rej) => { const q = indexedDB.open('s60player', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(db = q.result); q.onerror = () => rej(q.error); });
+  const tx = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('kv', mode), s = t.objectStore('kv'); const r = fn(s); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  return {
+    get: (k) => tx('readonly', s => s.get(k)).catch(() => undefined),
+    set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => {}),
+    del: (k) => tx('readwrite', s => s.delete(k)).catch(() => {}),
+    keys: () => tx('readonly', s => s.getAllKeys()).catch(() => []),
+  };
+})();
+
+/* ---------- Đọc APK (zip) ---------- */
+async function readApk(buf) {
+  const dv = new DataView(buf); let e = buf.byteLength - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('Không phải file APK/ZIP hợp lệ.');
+  const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true); const ents = {};
+  for (let i = 0; i < n; i++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+    const name = new TextDecoder().decode(new Uint8Array(buf, p + 46, nl)); ents[name] = { method, csz, lo }; p += 46 + nl + el + cl;
+  }
+  const get = async (name) => {
+    const en = ents[name]; if (!en) return null; const ln = dv.getUint16(en.lo + 26, true), le = dv.getUint16(en.lo + 28, true);
+    const st = en.lo + 30 + ln + le, raw = buf.slice(st, st + en.csz);
+    if (en.method === 0) return raw;
+    if (en.method !== 8) throw new Error('Kiểu nén zip không hỗ trợ');
+    return await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+  };
+  const libName = ['lib/armeabi-v7a/libskyforcereloaded.so', 'lib/armeabi/libskyforcereloaded.so'].find(x => ents[x]);
+  if (!libName) throw new Error('Không thấy libskyforcereloaded.so trong APK. Đây có đúng là Sky Force Reloaded (Android) không?');
+  if (!ents['assets/data.pak']) throw new Error('Không thấy assets/data.pak trong APK.');
+  return { lib: await get(libName), pak: await get('assets/data.pak') };
+}
+
+/* ---------- Trình phát ---------- */
+let worker = null, actx = null, gain = null, proc = null, started = false, gameLib = null, gamePak = null;
+const ring = new Float32Array(22050 * 4); let wr = 0, rdp = 0, avail = 0; const SRC = 22050;
+function audioPush(a) { for (let i = 0; i < a.length; i++) { ring[wr] = a[i]; wr = (wr + 1) % ring.length; } avail = Math.min(avail + a.length, ring.length - 2); }
+function initAudio() {
+  if (actx) { actx.resume && actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  try { actx = new AC({ sampleRate: SRC, latencyHint: 'interactive' }); } catch (e) { actx = new AC(); }
+  gain = actx.createGain(); setVol();
+  proc = actx.createScriptProcessor(2048, 0, 1);
+  proc.onaudioprocess = (e) => {
+    const out = e.outputBuffer.getChannelData(0), step = SRC / actx.sampleRate, L = ring.length;
+    for (let i = 0; i < out.length; i++) {
+      if (avail >= 2) { const ix = rdp | 0, f = rdp - ix; out[i] = ring[ix % L] * (1 - f) + ring[(ix + 1) % L] * f; rdp += step; avail -= step; if (rdp >= L) rdp -= L; }
+      else out[i] = 0;
+    }
+  };
+  proc.connect(gain); gain.connect(actx.destination); actx.resume && actx.resume();
+}
+const setVol = () => { if (gain) gain.gain.value = cfg.muted ? 0 : cfg.vol / 100; $('bMute').textContent = cfg.muted ? '🔇' : '🔊'; };
+function showOv(html) { ov.innerHTML = html; ov.classList.remove('hide'); }
+function hideOv() { ov.classList.add('hide'); }
+
+async function startGame() {
+  if (worker) { worker.terminate(); worker = null; }
+  started = false; initAudio(); wr = rdp = avail = 0;
+  showOv('<div>Đang khởi tạo game…</div><small style="color:var(--dim)">Lần đầu có thể mất 5–15 giây</small>');
+  const files = {};
+  for (const k of await idb.keys()) if (typeof k === 'string' && k.startsWith('save:')) { const v = await idb.get(k); if (v) files[k.slice(5)] = new Uint8Array(v); }
+  const blob = new Blob([$('workerSrc').textContent], { type: 'text/javascript' });
+  worker = new Worker(URL.createObjectURL(blob));
+  worker.onmessage = onWorker; worker.onerror = (e) => fail(e.message || 'Lỗi worker');
+  worker.postMessage({ t: 'init', lib: gameLib.slice(0), pak: gamePak.slice(0), files });
+}
+function fail(msg) { showOv('<div>⚠ Có lỗi khi chạy game</div><small class="err">' + String(msg).replace(/</g, '&lt;') + '</small><button class="btn ac" id="bRetry">Thử lại</button>'); const b = $('bRetry'); if (b) b.onclick = () => startGame(); }
+const img = ctx.createImageData(240, 320); const px32 = new Uint32Array(img.data.buffer);
+function onWorker(ev) {
+  const m = ev.data;
+  switch (m.t) {
+    case 'frame': { px32.set(new Uint32Array(m.buf)); ctx.putImageData(img, 0, 0); if (!started) { started = true; hideOv(); } break; }
+    case 'audio': audioPush(new Float32Array(m.buf)); break;
+    case 'save': idb.set('save:' + m.path, m.bytes); break;
+    case 'stat': $('stat').textContent = m.fps.toFixed(0) + ' fps · ' + Math.round(m.fps / 31.25 * 100) + '%'; break;
+    case 'vibra': if (navigator.vibrate) navigator.vibrate(m.ms); break;
+    case 'status': showOv('<div>' + m.msg + '</div>'); break;
+    case 'error': fail(m.msg); break;
+  }
+}
+
+/* ---------- Màn hình chọn file ---------- */
+function setupScreen(msg) {
+  showOv('<div id="drop">' + (msg ? '<div style="color:#ff7b6b;margin-bottom:8px">' + msg + '</div>' : '') + 'Chọn file <b>Sky Force Reloaded</b> (.apk).<br>File chỉ được đọc ngay trong trình duyệt của bạn và lưu trên máy này, trang web không chứa game.</div><label class="btn ac" style="display:inline-block">Chọn file APK<input id="fApk" type="file" accept=".apk,application/vnd.android.package-archive,application/zip,*/*" hidden></label>');
+  $('fApk').onchange = (e) => e.target.files[0] && loadApkFile(e.target.files[0]);
+}
+async function loadApkFile(f) {
+  showOv('<div>Đang đọc APK…</div>');
+  try {
+    const r = await readApk(await f.arrayBuffer());
+    gameLib = r.lib; gamePak = r.pak; await idb.set('lib', r.lib); await idb.set('pak', r.pak);
+    await startGame();
+  } catch (e) { setupScreen(String(e.message || e)); }
+}
+document.addEventListener('dragover', e => { e.preventDefault(); });
+document.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadApkFile(f); });
+
+/* ---------- Nhập liệu ---------- */
+const held = {}; // act -> Set(nguồn)
+function press(id, src) {
+  const a = actOf(id); const s = held[id] || (held[id] = new Set()); const was = s.size; s.add(src);
+  if (!worker || !started) return;
+  if (a.id === 'menu') { if (!was) worker.postMessage({ t: 'touch', code: 3, x: 82, y: 0 }); }
+  else if (!was) worker.postMessage({ t: 'touch', code: a.code, x: 1, y: 0 });
+}
+function release(id, src) {
+  const a = actOf(id); const s = held[id]; if (!s || !s.delete(src)) return;
+  if (!s.size && worker && started && a.id !== 'menu') worker.postMessage({ t: 'touch', code: a.code, x: 0, y: 0 });
+}
+const keyAct = (code) => { for (const m of cfg.map) if (m.keys.includes(code)) return m.id; return null; };
+let capture = null;
+addEventListener('keydown', (e) => {
+  if (capture) { e.preventDefault(); doCapture({ key: e.code }); return; }
+  if ($('dSet').open) return;
+  const id = keyAct(e.code); if (!id) return; e.preventDefault(); if (!e.repeat) press(id, 'k:' + e.code);
+});
+addEventListener('keyup', (e) => { const id = keyAct(e.code); if (id) { e.preventDefault(); release(id, 'k:' + e.code); } });
+addEventListener('blur', () => { for (const id in held) for (const s of [...held[id]]) release(id, s); });
+// màn hình cảm ứng / chuột
+let ptr = null;
+function pos(e) { const r = scr.getBoundingClientRect(); return [Math.max(0, Math.min(239, (e.clientX - r.left) / r.width * 240)), Math.max(0, Math.min(319, (e.clientY - r.top) / r.height * 320))]; }
+scr.addEventListener('pointerdown', (e) => { if (ptr !== null || !worker || !started) return; ptr = e.pointerId; scr.setPointerCapture(e.pointerId); const [x, y] = pos(e); worker.postMessage({ t: 'touch', code: 1, x, y }); e.preventDefault(); });
+scr.addEventListener('pointermove', (e) => { if (e.pointerId !== ptr) return; const [x, y] = pos(e); worker.postMessage({ t: 'touch', code: 2, x, y }); });
+const up = (e) => { if (e.pointerId !== ptr) return; const [x, y] = pos(e); worker.postMessage({ t: 'touch', code: 0, x, y }); ptr = null; };
+scr.addEventListener('pointerup', up); scr.addEventListener('pointercancel', up);
+// nút ảo
+document.querySelectorAll('#pad [data-a]').forEach(b => {
+  const id = b.dataset.a, src = 'v:' + (b.id || id);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('dn'); press(id, src); });
+  const rel = (e) => { b.classList.remove('dn'); release(id, src); };
+  b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel);
+});
+// tay cầm
+let padPrev = {};
+function pollPad() {
+  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const gp of gps) {
+    if (!gp) continue;
+    const down = {};
+    gp.buttons.forEach((b, i) => { if (b.pressed) down['b' + i] = 1; });
+    const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    if (ax < -0.5) down.axL = 1; if (ax > 0.5) down.axR = 1; if (ay < -0.5) down.axU = 1; if (ay > 0.5) down.axD = 1;
+    if (capture && capture.pad) { for (const k in down) if (k[0] === 'b' && !padPrev[k]) { doCapture({ pad: +k.slice(1) }); } }
+    for (const a of ACT) {
+      const m = mapOf(a.id); let on = m.pad.some(b => down['b' + b]);
+      if (a.id === 'left' && down.axL) on = true; if (a.id === 'right' && down.axR) on = true; if (a.id === 'up' && down.axU) on = true; if (a.id === 'down' && down.axD) on = true;
+      const src = 'g' + gp.index;
+      if (on && !padPrev[a.id + src]) press(a.id, src); else if (!on && padPrev[a.id + src]) release(a.id, src);
+      padPrev[a.id + src] = on;
+    }
+    for (const k in down) padPrev[k] = 1; for (const k in padPrev) if (k[0] === 'b' && !down[k]) delete padPrev[k];
+  }
+  requestAnimationFrame(pollPad);
+}
+requestAnimationFrame(pollPad);
+
+/* ---------- Cài đặt ---------- */
+const keyName = (c) => c ? c.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '→'.length ? '' : '').replace('Space', 'Space') : '—';
+function renderKeys() {
+  const box = $('keyRows'); box.innerHTML = '<div class="row" style="color:var(--dim);font-size:12px"><span>Chức năng</span><span>Phím 1</span><span>Phím 2</span><span>Tay cầm</span></div>';
+  for (const a of ACT) {
+    const m = mapOf(a.id), r = document.createElement('div'); r.className = 'row';
+    r.innerHTML = '<span class="lb">' + a.name + '</span>';
+    [0, 1].forEach(i => { const b = document.createElement('div'); b.className = 'slot'; b.textContent = m.keys[i] ? keyName(m.keys[i]) : '—'; b.onclick = () => { capture = { id: a.id, slot: i, el: b }; b.textContent = 'Nhấn phím…'; b.classList.add('cap'); }; r.appendChild(b); });
+    const g = document.createElement('div'); g.className = 'slot'; g.textContent = m.pad[0] !== undefined ? 'Nút ' + m.pad[0] : '—'; g.onclick = () => { capture = { id: a.id, pad: true, el: g }; g.textContent = 'Bấm nút…'; g.classList.add('cap'); }; r.appendChild(g);
+    box.appendChild(r);
+  }
+}
+function doCapture(c) {
+  if (!capture) return; const m = cfg.map.find(x => x.id === capture.id);
+  if (c.key !== undefined) { for (const o of cfg.map) o.keys = o.keys.map(k => k === c.key ? '' : k); m.keys[capture.slot] = c.key; }
+  if (c.pad !== undefined) m.pad = [c.pad];
+  capture = null; saveCfg(); renderKeys();
+}
+$('bSet').onclick = () => { renderKeys(); $('ckPad').checked = padOn(); $('ckSmooth').checked = cfg.smooth; $('vol').value = cfg.vol; $('dSet').showModal(); };
+$('bClose').onclick = () => { capture = null; $('dSet').close(); };
+$('dSet').addEventListener('close', () => { capture = null; });
+$('bReset').onclick = () => { cfg.map = JSON.parse(DEF); saveCfg(); renderKeys(); };
+$('bApk').onclick = () => { $('dSet').close(); if (worker) { worker.terminate(); worker = null; started = false; } setupScreen(); };
+$('ckPad').onchange = (e) => { cfg.pad = e.target.checked; saveCfg(); applyLayout(); };
+$('ckSmooth').onchange = (e) => { cfg.smooth = e.target.checked; saveCfg(); applyLayout(); };
+$('vol').oninput = (e) => { cfg.vol = +e.target.value; cfg.muted = false; saveCfg(); setVol(); };
+$('bMute').onclick = () => { cfg.muted = !cfg.muted; saveCfg(); setVol(); initAudio(); };
+const padOn = () => cfg.pad === null ? matchMedia('(pointer:coarse)').matches : cfg.pad;
+function applyLayout() {
+  $('pad').classList.toggle('on', padOn()); scr.classList.toggle('px', !cfg.smooth);
+  const pw = 32 + 12, extra = padOn() ? 190 : 40, topH = 46;
+  const availW = Math.min(innerWidth - 20 - 44, 560), availH = innerHeight - topH - extra - 50 - 20;
+  let s = Math.min(availW / 240, availH / 320); if (s >= 2) s = Math.floor(s * 2) / 2; s = Math.max(s, 0.5);
+  scr.style.width = Math.round(240 * s) + 'px'; scr.style.height = Math.round(320 * s) + 'px';
+  $('pad').style.width = Math.round(240 * s + 12) + 'px';
+}
+addEventListener('resize', applyLayout); addEventListener('orientationchange', applyLayout);
+document.addEventListener('visibilitychange', () => {
+  if (!worker || !started) return;
+  if (document.hidden) { worker.postMessage({ t: 'pause', on: true }); actx && actx.suspend && actx.suspend(); }
+  else { worker.postMessage({ t: 'pause', on: false }); actx && actx.resume && actx.resume(); }
+});
+addEventListener('pagehide', () => { worker && worker.postMessage({ t: 'save' }); });
+
+/* ---------- Khởi động ---------- */
+(async () => {
+  applyLayout(); setVol();
+  const lib = await idb.get('lib'), pak = await idb.get('pak');
+  if (lib && pak) {
+    gameLib = lib; gamePak = pak;
+    showOv('<div>Sẵn sàng chạy <b>Sky Force Reloaded</b></div><button class="btn ac" id="bPlay">▶ Chơi</button><button class="btn sm" id="bOther">Dùng file APK khác</button>');
+    $('bPlay').onclick = () => startGame(); $('bOther').onclick = () => setupScreen();
+  } else setupScreen();
+})();
+</script>
+</body>
+</html>
